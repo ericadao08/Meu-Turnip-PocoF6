@@ -58,7 +58,7 @@ jobs:
             -Dgallium-drivers= \
             -Dvulkan-drivers=freedreno \
             -Dfreedreno-kmds=kgsl \
-            -Db_lto=true \
+            -Dwrap_mode=default \
             -Dc_args="-O3 -march=armv8.2-a+crypto+fp16+dotprod" \
             -Dcpp_args="-O3 -march=armv8.2-a+crypto+fp16+dotprod"
           ninja -C build-android
