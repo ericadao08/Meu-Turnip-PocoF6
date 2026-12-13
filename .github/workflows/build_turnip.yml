@@ -19,7 +19,7 @@ jobs:
       - name: Instalar dependências do sistema
         run: |
           sudo apt-get update
-          sudo apt-get install -y meson ninja-build python3-mako python3-yaml glslang-tools unzip wget git zip jq
+          sudo apt-get install -y meson ninja-build python3-mako python3-yaml glslang-tools unzip wget git zip jq ccache
 
       - name: Baixar Android NDK (r27c)
         run: |
@@ -29,7 +29,7 @@ jobs:
 
       - name: Baixar código-fonte do Mesa 3D
         run: |
-          git clone --depth 1 --branch ${{ github.event.inputs.mesa_branch }} https://gitlab.freedesktop.org/mesa/mesa.git mesa
+          git clone --depth 1 --branch ${{ github.event.inputs.mesa_branch }} https://freedesktop.org mesa
 
       - name: Configurar Cross-File para Android ARM64
         run: |
@@ -41,7 +41,7 @@ jobs:
           cpp = ['ccache', '$NDK_PATH/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android34-clang++', '-fno-exceptions', '-fno-unwind-tables', '-fno-asynchronous-unwind-tables', '--start-no-unused-arguments', '-static-libstdc++', '--end-no-unused-arguments']
           c_ld = 'lld'
           cpp_ld = 'lld'
-          strip = '$NDK_PATH/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android-strip'
+          strip = '$NDK_PATH/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip'
 
           [host_machine]
           system = 'android'
