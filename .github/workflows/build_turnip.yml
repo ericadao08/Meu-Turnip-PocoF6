@@ -21,14 +21,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y meson ninja-build python3-mako python3-yaml glslang-tools unzip wget git zip jq ccache
 
-      - name: Verificar Android NDK pré-instalado no GitHub
-        run: |
-          echo "NDK encontrado em: $ANDROID_NDK_LATEST_HOME"
-          ls -la "$ANDROID_NDK_LATEST_HOME"
-
-      - name: Baixar código-fonte do Mesa 3D (Espelho GitHub)
-        run: |
-          git clone --depth 1 --branch ${{ github.event.inputs.mesa_branch }} https://github.com mesa
+      - name: Baixar código-fonte do Mesa 3D
+        uses: actions/checkout@v4
+        with:
+          repository: Mesa3D/mesa
+          ref: ${{ github.event.inputs.mesa_branch }}
+          fetch-depth: 1
+          path: mesa
 
       - name: Configurar Cross-File para Android ARM64
         run: |
@@ -94,3 +93,4 @@ jobs:
         with:
           name: ${{ github.event.inputs.driver_name }}
           path: ${{ github.event.inputs.driver_name }}.zip
+
