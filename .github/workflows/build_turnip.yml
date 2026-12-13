@@ -1,0 +1,97 @@
+name: Compilar Turnip Adreno 735 (POCO F6)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mesa_branch:
+        description: 'Branch ou Tag do Mesa (ex: main)'
+        required: true
+        default: 'main'
+      driver_name:
+        description: 'Nome do seu driver no emulador'
+        required: true
+        default: 'Turnip-PocoF6-A735'
+
+jobs:
+  build-turnip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Instalar dependências do sistema
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y meson ninja-build python3-mako python3-yaml glslang-tools unzip wget git zip jq
+
+      - name: Baixar Android NDK (r27c)
+        run: |
+          wget -q https://google.com
+          unzip -q android-ndk-r27c-linux.zip
+          rm android-ndk-r27c-linux.zip
+
+      - name: Baixar código-fonte do Mesa 3D
+        run: |
+          git clone --depth 1 --branch ${{ github.event.inputs.mesa_branch }} https://gitlab.freedesktop.org/mesa/mesa.git mesa
+
+      - name: Configurar Cross-File para Android ARM64
+        run: |
+          NDK_PATH="$GITHUB_WORKSPACE/android-ndk-r27c"
+          cat <<EOF > android-aarch64.txt
+          [binaries]
+          ar = '$NDK_PATH/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar'
+          c = ['ccache', '$NDK_PATH/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android34-clang']
+          cpp = ['ccache', '$NDK_PATH/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android34-clang++', '-fno-exceptions', '-fno-unwind-tables', '-fno-asynchronous-unwind-tables', '--start-no-unused-arguments', '-static-libstdc++', '--end-no-unused-arguments']
+          c_ld = 'lld'
+          cpp_ld = 'lld'
+          strip = '$NDK_PATH/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android-strip'
+
+          [host_machine]
+          system = 'android'
+          cpu_family = 'aarch64'
+          cpu = 'armv8'
+          endian = 'little'
+          EOF
+
+      - name: Compilar Driver Turnip (Otimizado)
+        run: |
+          cd mesa
+          meson setup build-android \
+            --cross-file ../android-aarch64.txt \
+            -Dbuildtype=release \
+            -Dplatforms=android \
+            -Dplatform-sdk-version=34 \
+            -Dandroid-stub=true \
+            -Dgallium-drivers= \
+            -Dvulkan-drivers=freedreno \
+            -Dfreedreno-kmds=kgsl \
+            -Db_lto=true \
+            -Dc_args="-O3 -march=armv8.2-a+crypto+fp16+dotprod" \
+            -Dcpp_args="-O3 -march=armv8.2-a+crypto+fp16+dotprod"
+          ninja -C build-android
+
+      - name: Empacotar no formato AdrenoTools (.zip)
+        run: |
+          mkdir -p package
+          cp mesa/build-android/src/freedreno/vulkan/libvulkan_freedreno.so package/
+          MESA_VER=$(cat mesa/VERSION | tr -d '\n')
+          
+          cat <<EOF > package/meta.json
+          {
+            "schemaVersion": 1,
+            "name": "${{ github.event.inputs.driver_name }}",
+            "description": "Driver Turnip compilado exclusivamente para POCO F6 (Adreno 735) - Mesa $MESA_VER",
+            "author": "Custom Build",
+            "packageVersion": "1",
+            "vendor": "Mesa",
+            "driverVersion": "Mesa $MESA_VER",
+            "minApi": 30,
+            "libraryName": "libvulkan_freedreno.so"
+          }
+          EOF
+          
+          cd package
+          zip -r ../${{ github.event.inputs.driver_name }}.zip meta.json libvulkan_freedreno.so
+
+      - name: Disponibilizar arquivo para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ github.event.inputs.driver_name }}
+          path: ${{ github.event.inputs.driver_name }}.zip
