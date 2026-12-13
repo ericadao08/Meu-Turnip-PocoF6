@@ -21,19 +21,18 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y meson ninja-build python3-mako python3-yaml glslang-tools unzip wget git zip jq ccache
 
-      - name: Baixar Android NDK (r27c)
+      - name: Verificar Android NDK pré-instalado no GitHub
         run: |
-          wget -q https://google.com
-          unzip -q android-ndk-r27c-linux.zip
-          rm android-ndk-r27c-linux.zip
+          echo "NDK encontrado em: $ANDROID_NDK_LATEST_HOME"
+          ls -la "$ANDROID_NDK_LATEST_HOME"
 
-      - name: Baixar código-fonte do Mesa 3D
+      - name: Baixar código-fonte do Mesa 3D (Espelho GitHub)
         run: |
-          git clone --depth 1 --branch ${{ github.event.inputs.mesa_branch }} https://freedesktop.org mesa
+          git clone --depth 1 --branch ${{ github.event.inputs.mesa_branch }} https://github.com mesa
 
       - name: Configurar Cross-File para Android ARM64
         run: |
-          NDK_PATH="$GITHUB_WORKSPACE/android-ndk-r27c"
+          NDK_PATH="$ANDROID_NDK_LATEST_HOME"
           cat <<EOF > android-aarch64.txt
           [binaries]
           ar = '$NDK_PATH/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar'
