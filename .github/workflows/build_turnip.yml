@@ -58,6 +58,11 @@ jobs:
             -Dgallium-drivers= \
             -Dvulkan-drivers=freedreno \
             -Dfreedreno-kmds=kgsl \
+            -Degl=disabled \
+            -Dglx=disabled \
+            -Dgles1=disabled \
+            -Dgles2=disabled \
+            -Dopengl=false \
             -Dwrap_mode=default \
             -Dc_args="-O3 -march=armv8.2-a+crypto+fp16+dotprod" \
             -Dcpp_args="-O3 -march=armv8.2-a+crypto+fp16+dotprod"
