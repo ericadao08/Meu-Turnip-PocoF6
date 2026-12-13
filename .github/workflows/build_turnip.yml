@@ -68,7 +68,7 @@ jobs:
             -Dcpp_args="-O3 -march=armv8.2-a+crypto+fp16+dotprod"
           ninja -C build-android
 
-      - name: Empacotar no formato AdrenoTools (.zip)
+      - name: Empacotar no formato AdrenoTools (.zip) e Winlator (.wcp)
         run: |
           mkdir -p package
           cp mesa/build-android/src/freedreno/vulkan/libvulkan_freedreno.so package/
@@ -90,9 +90,30 @@ jobs:
           
           cd package
           zip -r ../${{ github.event.inputs.driver_name }}.zip meta.json libvulkan_freedreno.so
+          cd ..
 
-      - name: Disponibilizar arquivo para download
+          mkdir -p wcp_build/system/lib64
+          cp mesa/build-android/src/freedreno/vulkan/libvulkan_freedreno.so wcp_build/system/lib64/libvulkan_freedreno.so
+          cat <<EOF > wcp_build/profile.json
+          {
+            "type": "Turnip",
+            "versionName": "${{ github.event.inputs.driver_name }}",
+            "versionCode": 1,
+            "description": "Turnip Custom POCO F6 (Adreno 735) - Mesa $MESA_VER",
+            "files": [
+              {
+                "source": "system/lib64/libvulkan_freedreno.so",
+                "target": "\${libdir}/libvulkan_freedreno.so"
+              }
+            ]
+          }
+          EOF
+          tar -cJf ${{ github.event.inputs.driver_name }}.wcp -C wcp_build profile.json system
+
+      - name: Disponibilizar arquivos (.zip e .wcp) para download
         uses: actions/upload-artifact@v4
         with:
           name: ${{ github.event.inputs.driver_name }}
-          path: ${{ github.event.inputs.driver_name }}.zip
+          path: |
+            ${{ github.event.inputs.driver_name }}.zip
+            ${{ github.event.inputs.driver_name }}.wcp
